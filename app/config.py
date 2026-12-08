@@ -26,6 +26,10 @@ class Settings:
     twilio_account_sid: str
     twilio_auth_token: str
     twilio_from_number: str
+    android_gateway_url: str = ""
+    android_gateway_username: str = ""
+    android_gateway_password: str = ""
+    android_gateway_signing_key: str = ""
 
 
 def get_settings() -> Settings:
@@ -37,4 +41,8 @@ def get_settings() -> Settings:
         twilio_account_sid=os.getenv("TWILIO_ACCOUNT_SID", ""),
         twilio_auth_token=os.getenv("TWILIO_AUTH_TOKEN", ""),
         twilio_from_number=os.getenv("TWILIO_FROM_NUMBER", ""),
+        android_gateway_url=os.getenv("ANDROID_GATEWAY_URL", ""),
+        android_gateway_username=os.getenv("ANDROID_GATEWAY_USERNAME", ""),
+        android_gateway_password=os.getenv("ANDROID_GATEWAY_PASSWORD", ""),
+        android_gateway_signing_key=os.getenv("ANDROID_GATEWAY_SIGNING_KEY", ""),
     )

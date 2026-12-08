@@ -4,6 +4,7 @@ Run:  uvicorn app.main:app --reload
 """
 from __future__ import annotations
 
+import json
 import logging
 import sqlite3
 from pathlib import Path
@@ -20,6 +21,7 @@ from .importer import import_csv
 from .inbound import handle_inbound
 from .phone import mask
 from .providers import SmsProvider, make_provider
+from .providers.android_gateway import valid_gateway_signature
 from .providers.twilio import valid_twilio_signature
 
 logging.basicConfig(level=logging.INFO)
@@ -158,6 +160,25 @@ def create_app(settings: Settings | None = None, provider: SmsProvider | None = 
         # Empty TwiML: no auto-reply yet (Twilio's own STOP handling still applies).
         return Response('<?xml version="1.0" encoding="UTF-8"?><Response/>',
                         media_type="application/xml")
+
+    @app.post("/webhooks/android/sms")
+    async def android_inbound(request: Request, conn: sqlite3.Connection = Depends(db)):
+        """Incoming SMS from SMS Gateway for Android (event sms:received)."""
+        key = settings.android_gateway_signing_key
+        if not key:
+            raise HTTPException(status_code=503, detail="ANDROID_GATEWAY_SIGNING_KEY not set")
+        raw = await request.body()
+        if not valid_gateway_signature(key, raw, request.headers.get("X-Timestamp", ""),
+                                       request.headers.get("X-Signature", "")):
+            raise HTTPException(status_code=403, detail="bad signature")
+        event = json.loads(raw)
+        if event.get("event") != "sms:received":
+            return {"ok": True, "ignored": event.get("event")}
+        payload = event.get("payload") or {}
+        intent = handle_inbound(conn, payload.get("sender", ""), payload.get("message", ""),
+                                provider="android", provider_id=payload.get("messageId"),
+                                region=settings.default_region, ignore_unknown=True)
+        return {"ok": True, "intent": intent.value if intent else None}
 
     @app.get("/healthz")
     def healthz():

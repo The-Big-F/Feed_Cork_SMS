@@ -28,7 +28,7 @@ Most clients have a basic mobile phone, not a smartphone, and some don't have mo
 | 4 | Clients reply **YES / NO** to confirm or cancel; anything else is flagged for a volunteer to reschedule | ✅ |
 | 4b | Per-day view: who was reminded, who said yes/no, who came | ✅ |
 | 5 | **STOP** opts out immediately, **START** opts back in | ✅ |
-| 6 | Pluggable SMS providers (Twilio, Android phone gateway, sms.to) | ✅ interface + Twilio · 🔜 Android |
+| 6 | Pluggable SMS providers: Android phone gateway, Twilio (sms.to later) | ✅ |
 | 7 | Inbound SMS simulator for development and demos | ✅ |
 
 ## Privacy by design (GDPR)
@@ -43,7 +43,8 @@ Food-bank clients are vulnerable people, so the app keeps as little as possible:
   re-subscribes someone who opted out.
 - **Right to erasure.** One click removes a client and scrubs their number and texts from the message log.
 - **Masked numbers in the UI and logs** (`+353******001`).
-- Twilio webhooks are verified with `X-Twilio-Signature`, so nobody can forge replies or STOPs.
+- Webhooks from Twilio and the Android gateway are signature-checked, so nobody can forge replies or STOPs.
+- Texts to the gateway phone from people who aren't clients are dropped, not stored.
 
 ## Why SMS provider abstraction matters here
 
@@ -57,7 +58,8 @@ At ~250 messages a week, price matters to a charity:
 
 So the code talks to an `SmsProvider` interface, and Feed Cork can pilot on its own work phone
 and switch to Twilio later without changing anything else. See [docs/twilio-replies.md](docs/twilio-replies.md)
-for why replies to Twilio numbers can fail in Ireland.
+for why replies to Twilio numbers can fail in Ireland (in testing, Twilio could only offer a German +49 number),
+and [docs/android-gateway.md](docs/android-gateway.md) for setting up the phone.
 
 ## Run it locally
 
@@ -93,7 +95,7 @@ app/
   inbound.py       YES / NO / STOP / START understanding (first word, several languages)
   phone.py         E.164 normalisation, mobile-only check, masking
   db.py            SQLite schema
-  providers/       SmsProvider interface; console (dev) and Twilio implementations
+  providers/       SmsProvider interface; console (dev), Android gateway and Twilio
 tests/             pytest suite
 sample_data/       fictional CSV for demos
 docs/              design notes
@@ -101,7 +103,7 @@ docs/              design notes
 
 ## Roadmap
 
-- Android SMS gateway provider (Feed Cork's public number)
+- Pilot on Feed Cork's public number (self-hosted gateway relay)
 - WhatsApp as an optional second channel
 - Deployment and demo video
 - Architecture diagram

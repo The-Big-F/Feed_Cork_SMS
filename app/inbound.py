@@ -44,8 +44,13 @@ def classify(body: str) -> Intent:
 
 def handle_inbound(conn: sqlite3.Connection, from_number: str, body: str,
                    *, provider: str, provider_id: str | None = None,
-                   region: str = "IE") -> Intent:
-    """Record an inbound SMS and apply its effect. Returns the detected intent."""
+                   region: str = "IE", ignore_unknown: bool = False) -> Intent | None:
+    """Record an inbound SMS and apply its effect. Returns the detected intent.
+
+    With ignore_unknown=True, texts from numbers that aren't clients are not
+    stored at all and None is returned. A gateway phone also receives bank
+    codes, family texts and so on; those are none of the app's business.
+    """
     try:
         phone = to_e164(from_number, region, require_mobile=False)
     except InvalidPhone:
@@ -53,6 +58,8 @@ def handle_inbound(conn: sqlite3.Connection, from_number: str, body: str,
     intent = classify(body)
     client = conn.execute("SELECT * FROM clients WHERE phone_e164 = ?", (phone,)).fetchone()
     client_id = client["id"] if client else None
+    if client is None and ignore_unknown:
+        return None
 
     appointment_id = None
     handled = intent in (Intent.STOP, Intent.START)
