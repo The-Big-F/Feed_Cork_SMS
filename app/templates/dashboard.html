@@ -7,9 +7,48 @@
   <div class="card"><b style="font-size:1.1rem">{{ provider }}</b><span>SMS provider</span></div>
 </div>
 
+{% if error %}<section class="report"><ul><li class="err">{{ error }}</li></ul></section>{% endif %}
+
+{% if attention %}
+<section>
+  <h2>Replies needing a volunteer ({{ attention|length }})</h2>
+  <p class="muted">Texts the app couldn't act on by itself, e.g. a request to move an appointment.</p>
+  <table>
+    {% for m in attention %}
+    <tr>
+      <td>{{ m.first_name or (m.phone_e164|mask) }}</td>
+      <td>{{ m.body }}</td>
+      <td class="muted">{{ m.created_at[:16]|replace("T", " ") }}</td>
+      <td><form action="/messages/{{ m.id }}/handled" method="post"><button type="submit">Done</button></form></td>
+    </tr>
+    {% endfor %}
+  </table>
+</section>
+{% endif %}
+
+<section>
+  <h2>Upcoming appointment days</h2>
+  {% if days %}
+  <table>
+    <tr><th>Day</th><th>Booked</th><th>Confirmed</th><th>Can't come</th></tr>
+    {% for d in days %}
+    <tr>
+      <td><a href="/days/{{ d.day }}">{{ d.day }}</a></td>
+      <td>{{ d.total }}</td><td>{{ d.confirmed }}</td><td>{{ d.cancelled }}</td>
+    </tr>
+    {% endfor %}
+  </table>
+  {% else %}<p class="muted">No upcoming appointments.</p>{% endif %}
+  <form action="/reminders/send" method="post" style="margin-top:1rem">
+    <button type="submit" {% if not due %}disabled{% endif %}>Send {{ due }} due reminder{{ "" if due == 1 else "s" }}</button>
+    <span class="muted">Reminders go out 24 hours before each appointment, once.</span>
+  </form>
+</section>
+
 <section>
   <h2>Import clients from CSV</h2>
-  <p class="muted">Columns used: <code>first_name</code>, <code>phone</code>, <code>sms_consent</code> (yes/no).
+  <p class="muted">Columns used: <code>first_name</code>, <code>phone</code>, <code>sms_consent</code> (yes/no),
+     and optional <code>next_appointment</code> (e.g. 15/12/2026 10:30).
      Any other column (addresses, notes…) is ignored and never stored. Rows without consent are not stored.</p>
   <form action="/import" method="post" enctype="multipart/form-data">
     <input type="file" name="file" accept=".csv,text/csv" required>
@@ -20,6 +59,7 @@
     <li>Imported: <b>{{ report.imported }}</b></li>
     <li>Skipped, no consent: {{ report.skipped_no_consent }}</li>
     <li>Skipped, duplicate: {{ report.skipped_duplicate }}</li>
+    <li>Appointments added: {{ report.appointments_added }}</li>
     {% if report.ignored_columns %}<li>Ignored columns (not stored): {{ report.ignored_columns|join(", ") }}</li>{% endif %}
     {% for e in report.errors %}<li class="err">{{ e }}</li>{% endfor %}
   </ul>
@@ -45,6 +85,14 @@
     </tr>
     {% endfor %}
   </table>
+  <h3>Book an appointment</h3>
+  <form action="/appointments" method="post">
+    <select name="client_id" required>
+      {% for c in clients %}<option value="{{ c.id }}">{{ c.first_name }} ({{ c.phone_e164|mask }})</option>{% endfor %}
+    </select>
+    <input type="datetime-local" name="starts_at" required>
+    <button type="submit">Book</button>
+  </form>
   {% else %}
   <p class="muted">No clients yet. Try <code>sample_data/clients_sample.csv</code>.</p>
   {% endif %}

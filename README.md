@@ -24,8 +24,9 @@ Most clients have a basic mobile phone, not a smartphone, and some don't have mo
 |---|---|---|
 | 1 | Import clients from the team's existing spreadsheet (CSV) | ✅ |
 | 2 | Only stores people who agreed to texts; numbers normalised to E.164 | ✅ |
-| 3 | Appointments per client and automatic reminders before each one | 🔜 |
-| 4 | Clients reply **YES / NO** to confirm, anything else is flagged for a volunteer to reschedule | ✅ parsing · 🔜 per-day dashboard |
+| 3 | Appointments per client (from the CSV or booked in the app) and an SMS reminder 24 h before each one | ✅ |
+| 4 | Clients reply **YES / NO** to confirm or cancel; anything else is flagged for a volunteer to reschedule | ✅ |
+| 4b | Per-day view: who was reminded, who said yes/no, who came | ✅ |
 | 5 | **STOP** opts out immediately, **START** opts back in | ✅ |
 | 6 | Pluggable SMS providers (Twilio, Android phone gateway, sms.to) | ✅ interface + Twilio · 🔜 Android |
 | 7 | Inbound SMS simulator for development and demos | ✅ |
@@ -69,7 +70,14 @@ uvicorn app.main:app --reload
 ```
 
 Open http://127.0.0.1:8000, import `sample_data/clients_sample.csv`
-(fictional people and numbers), then go to **Inbound simulator** and reply as a client: `YES`, `no`, `STOP`.
+(fictional people, numbers and appointments), open an appointment day, then go to **Inbound simulator** and reply as a client: `YES`, `no`, `STOP`.
+
+Reminders are sent by the **Send due reminders** button, or by running this every 15 minutes
+(cron, or Task Scheduler on Windows). It is safe to run repeatedly: each appointment is reminded once.
+
+```bash
+python -m app.appointments
+```
 
 ```bash
 pytest -q
@@ -81,6 +89,7 @@ pytest -q
 app/
   main.py          FastAPI routes: dashboard, CSV import, simulator, Twilio webhook
   importer.py      CSV import with consent and minimisation rules
+  appointments.py  appointments, reminder template, due-reminder sending, per-day summary
   inbound.py       YES / NO / STOP / START understanding (first word, several languages)
   phone.py         E.164 normalisation, mobile-only check, masking
   db.py            SQLite schema
@@ -92,7 +101,6 @@ docs/              design notes
 
 ## Roadmap
 
-- Appointments, scheduled reminders and a per-day attendance dashboard
 - Android SMS gateway provider (Feed Cork's public number)
 - WhatsApp as an optional second channel
 - Deployment and demo video

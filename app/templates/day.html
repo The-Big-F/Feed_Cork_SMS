@@ -1,0 +1,36 @@
+{% extends "base.html" %}
+{% block title %}{{ day }} · Feed Cork SMS{% endblock %}
+{% block content %}
+<h1>Appointments on {{ day }}</h1>
+<div class="cards">
+  <div class="card"><b>{{ appointments|length }}</b><span>booked</span></div>
+  <div class="card"><b>{{ reminded }}</b><span>reminded by SMS</span></div>
+  <div class="card"><b>{{ counts.confirmed }}</b><span>said YES</span></div>
+  <div class="card"><b>{{ counts.cancelled }}</b><span>said NO</span></div>
+  <div class="card"><b>{{ counts.booked }}</b><span>no reply yet</span></div>
+</div>
+<section>
+  <table>
+    <tr><th>Time</th><th>Name</th><th>Mobile</th><th>Status</th><th>Reminder</th><th>On the day</th></tr>
+    {% for a in appointments %}
+    <tr>
+      <td>{{ a.starts_at[11:16] }}</td>
+      <td>{{ a.first_name }}</td>
+      <td>{{ a.phone_e164|mask }}</td>
+      <td><span class="tag {{ 'off' if a.status in ('cancelled', 'no_show') else '' }}">{{ a.status|replace("_", " ") }}</span></td>
+      <td class="muted">{{ "sent" if a.reminder_sent_at else "not yet" }}</td>
+      <td>
+        <form action="/appointments/{{ a.id }}/status" method="post" style="display:inline">
+          <input type="hidden" name="status" value="attended"><button type="submit">Came</button>
+        </form>
+        <form action="/appointments/{{ a.id }}/status" method="post" style="display:inline">
+          <input type="hidden" name="status" value="no_show"><button class="link" type="submit">No-show</button>
+        </form>
+      </td>
+    </tr>
+    {% else %}
+    <tr><td colspan="6" class="muted">No appointments on this day.</td></tr>
+    {% endfor %}
+  </table>
+</section>
+{% endblock %}

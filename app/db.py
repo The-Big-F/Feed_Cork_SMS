@@ -32,9 +32,26 @@ CREATE TABLE IF NOT EXISTS messages (
     provider_id     TEXT,
     status          TEXT NOT NULL,
     intent          TEXT,
+    appointment_id  INTEGER REFERENCES appointments(id) ON DELETE SET NULL,
+    handled_at      TEXT,
     created_at      TEXT NOT NULL
 );
+
+-- starts_at is local Irish time (Europe/Dublin), "YYYY-MM-DDTHH:MM".
+CREATE TABLE IF NOT EXISTS appointments (
+    id                INTEGER PRIMARY KEY,
+    client_id         INTEGER NOT NULL REFERENCES clients(id) ON DELETE CASCADE,
+    starts_at         TEXT NOT NULL,
+    status            TEXT NOT NULL DEFAULT 'booked'
+                      CHECK (status IN ('booked', 'confirmed', 'cancelled', 'attended', 'no_show')),
+    reminder_sent_at  TEXT,
+    created_at        TEXT NOT NULL,
+    UNIQUE (client_id, starts_at)
+);
+CREATE INDEX IF NOT EXISTS idx_appointments_starts ON appointments (starts_at);
 """
+
+APPOINTMENT_STATUSES = ("booked", "confirmed", "cancelled", "attended", "no_show")
 
 
 def now_iso() -> str:
@@ -48,7 +65,17 @@ def connect(path: str) -> sqlite3.Connection:
     conn.row_factory = sqlite3.Row
     conn.execute("PRAGMA foreign_keys = ON")
     conn.executescript(SCHEMA)
+    _migrate(conn)
     return conn
+
+
+def _migrate(conn: sqlite3.Connection) -> None:
+    """Add columns introduced after the first version to existing databases."""
+    cols = {r["name"] for r in conn.execute("PRAGMA table_info(messages)")}
+    for name, ddl in (("appointment_id", "INTEGER"), ("handled_at", "TEXT")):
+        if name not in cols:
+            conn.execute(f"ALTER TABLE messages ADD COLUMN {name} {ddl}")
+    conn.commit()
 
 
 def can_receive_sms(row: sqlite3.Row) -> bool:

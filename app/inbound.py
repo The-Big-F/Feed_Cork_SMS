@@ -9,6 +9,7 @@ import re
 import sqlite3
 from enum import Enum
 
+from .appointments import next_appointment
 from .db import now_iso
 from .phone import InvalidPhone, to_e164
 
@@ -53,6 +54,9 @@ def handle_inbound(conn: sqlite3.Connection, from_number: str, body: str,
     client = conn.execute("SELECT * FROM clients WHERE phone_e164 = ?", (phone,)).fetchone()
     client_id = client["id"] if client else None
 
+    appointment_id = None
+    handled = intent in (Intent.STOP, Intent.START)
+
     if client is not None:
         if intent is Intent.STOP and client["opted_out_at"] is None:
             conn.execute("UPDATE clients SET opted_out_at = ? WHERE id = ?", (now_iso(), client_id))
@@ -62,11 +66,22 @@ def handle_inbound(conn: sqlite3.Connection, from_number: str, body: str,
                 "consent_source = 'sms-start' WHERE id = ?",
                 (now_iso(), client_id),
             )
+        elif intent in (Intent.YES, Intent.NO):
+            appt = next_appointment(conn, client_id)
+            if appt is not None:
+                appointment_id = appt["id"]
+                new_status = "confirmed" if intent is Intent.YES else "cancelled"
+                conn.execute("UPDATE appointments SET status = ? WHERE id = ?", (new_status, appointment_id))
+                handled = True
 
+    # Anything not handled automatically (questions, "can I come Friday instead?")
+    # stays open for a volunteer on the dashboard.
     conn.execute(
         "INSERT INTO messages (client_id, direction, phone_e164, body, provider, provider_id, "
-        "status, intent, created_at) VALUES (?, 'in', ?, ?, ?, ?, 'received', ?, ?)",
-        (client_id, phone, body, provider, provider_id, intent.value, now_iso()),
+        "status, intent, appointment_id, handled_at, created_at) "
+        "VALUES (?, 'in', ?, ?, ?, ?, 'received', ?, ?, ?, ?)",
+        (client_id, phone, body, provider, provider_id, intent.value, appointment_id,
+         now_iso() if handled else None, now_iso()),
     )
     conn.commit()
     return intent

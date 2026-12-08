@@ -21,6 +21,7 @@ def test_import_and_dashboard(settings):
     r = client.post("/import", files={"file": ("clients.csv", SAMPLE.read_bytes(), "text/csv")})
     assert r.status_code == 200
     assert "Imported: <b>3</b>" in r.text
+    assert "Appointments added: 3" in r.text
     assert "+353850000001" not in r.text  # numbers are masked in the UI
 
 
@@ -69,3 +70,21 @@ def test_twilio_webhook_accepts_signed(settings):
     r = client.post("/webhooks/twilio/sms", data=params,
                     headers={"X-Twilio-Signature": _sign("secret", url, params)})
     assert r.status_code == 200 and "<Response/>" in r.text
+
+
+def test_book_appointment_and_day_page(settings):
+    client = _client(settings)
+    client.post("/import", files={"file": ("c.csv", SAMPLE.read_bytes(), "text/csv")})
+    r = client.get("/days/2026-12-15")
+    assert r.status_code == 200 and "Aoife" in r.text and "Mary" not in r.text
+    cid = client.app.state.conn.execute("SELECT id FROM clients WHERE first_name='Piotr'").fetchone()[0]
+    r = client.post("/appointments", data={"client_id": cid, "starts_at": "2026-12-18T09:15"})
+    assert r.status_code == 200
+    assert "09:15" in client.get("/days/2026-12-18").text
+
+
+def test_bad_appointment_date_shows_error(settings):
+    client = _client(settings)
+    client.post("/import", files={"file": ("c.csv", SAMPLE.read_bytes(), "text/csv")})
+    r = client.post("/appointments", data={"client_id": 1, "starts_at": "soon"})
+    assert r.status_code == 400 and "cannot read date" in r.text

@@ -1,7 +1,7 @@
-first_name,phone,sms_consent,address,notes
-Aoife,085 000 0001,yes,"12 Example St, Cork",allergic to nuts
-Seán,+353 85 000 0002,yes,,
-Mary,0850000003,no,,
-Tom,not-a-number,yes,,
-Aoife (dup),085-000-0001,yes,,
-Piotr,+353850000004,Y,,
+first_name,phone,sms_consent,next_appointment,address,notes
+Aoife,085 000 0001,yes,15/12/2026 10:30,"12 Example St, Cork",allergic to nuts
+Seán,+353 85 000 0002,yes,15/12/2026 11:00,,
+Mary,0850000003,no,15/12/2026 11:30,,
+Tom,not-a-number,yes,15/12/2026 12:00,,
+Aoife (dup),085-000-0001,yes,,,
+Piotr,+353850000004,Y,17/12/2026 10:00,,
