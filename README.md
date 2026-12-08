@@ -6,9 +6,14 @@ Text-message reminders and replies for **[Feed Cork](https://feedcork.com)**, a 
 
 ## The problem
 
-Feed Cork hands out food to 100–250 households a week on two distribution days.
-Today volunteers remind people by hand and have no easy way to know who is coming,
-so food is either short or left over, and staff time goes on phone calls instead of people.
+Feed Cork hands out food to 100–250 households a week, by appointment, on two distribution days.
+Clients get a paper flyer with their next appointment. Texting reminders by hand took too much
+volunteer time, so it stopped. Missed appointments mean wasted slots and food, and people who need
+support the most are often the ones juggling the most.
+
+Clients already contact Feed Cork on its public number (on WhatsApp) to change an appointment.
+So the app sends an **SMS reminder before each client's next appointment, from that same number**,
+and lets people reply to confirm, cancel or ask to reschedule.
 
 Most clients have a basic mobile phone, not a smartphone, and some don't have mobile data.
 **Plain SMS is the one channel everyone has.**
@@ -19,8 +24,8 @@ Most clients have a basic mobile phone, not a smartphone, and some don't have mo
 |---|---|---|
 | 1 | Import clients from the team's existing spreadsheet (CSV) | ✅ |
 | 2 | Only stores people who agreed to texts; numbers normalised to E.164 | ✅ |
-| 3 | Templated bulk reminders per distribution day | 🔜 |
-| 4 | Clients reply **YES / NO** to confirm attendance | ✅ parsing · 🔜 per-day dashboard |
+| 3 | Appointments per client and automatic reminders before each one | 🔜 |
+| 4 | Clients reply **YES / NO** to confirm, anything else is flagged for a volunteer to reschedule | ✅ parsing · 🔜 per-day dashboard |
 | 5 | **STOP** opts out immediately, **START** opts back in | ✅ |
 | 6 | Pluggable SMS providers (Twilio, Android phone gateway, sms.to) | ✅ interface + Twilio · 🔜 Android |
 | 7 | Inbound SMS simulator for development and demos | ✅ |
@@ -47,7 +52,7 @@ At ~250 messages a week, price matters to a charity:
 |---|---|---|
 | Twilio | ~$0.078 | Yes, via an international long code (no Irish SMS numbers on Twilio) |
 | sms.to and similar | ~$0.045 | Depends on sender type |
-| Android phone + Irish SIM as gateway | €0 on a bundle with unlimited texts | Yes, natively, from a normal 08x number |
+| Android phone + Irish SIM as gateway | €0 on a bundle with unlimited texts | Yes, natively, from the number clients already know |
 
 So the code talks to an `SmsProvider` interface, and Feed Cork can pilot on its own work phone
 and switch to Twilio later without changing anything else. See [docs/twilio-replies.md](docs/twilio-replies.md)
@@ -87,7 +92,8 @@ docs/              design notes
 
 ## Roadmap
 
-- Distribution days, templated bulk send and a per-day attendance dashboard
-- Android SMS gateway provider (Feed Cork's own work phone)
+- Appointments, scheduled reminders and a per-day attendance dashboard
+- Android SMS gateway provider (Feed Cork's public number)
+- WhatsApp as an optional second channel
 - Deployment and demo video
 - Architecture diagram
