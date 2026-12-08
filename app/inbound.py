@@ -1,0 +1,72 @@
+"""Understanding replies from clients.
+
+STOP must work immediately and in any reasonable spelling: it is a legal
+requirement (ePrivacy / ComReg) and a matter of trust with vulnerable clients.
+"""
+from __future__ import annotations
+
+import re
+import sqlite3
+from enum import Enum
+
+from .db import now_iso
+from .phone import InvalidPhone, to_e164
+
+
+class Intent(str, Enum):
+    STOP = "stop"
+    START = "start"
+    YES = "yes"
+    NO = "no"
+    UNKNOWN = "unknown"
+
+
+_KEYWORDS = {
+    Intent.STOP: {"stop", "stopall", "unsubscribe", "cancel", "end", "quit", "optout", "opt-out"},
+    Intent.START: {"start", "unstop", "subscribe"},
+    Intent.YES: {"yes", "y", "yeah", "yep", "yup", "ok", "okay", "coming", "tá", "ta", "tak", "da", "oui", "si", "sí"},
+    Intent.NO: {"no", "n", "nope", "not", "cant", "can't", "cannot", "nie", "níl", "nil", "non", "net"},
+}
+
+
+def classify(body: str) -> Intent:
+    """Look at the first word only: 'Yes see you Thursday' -> YES."""
+    words = re.findall(r"[\w'\-]+", (body or "").lower())
+    if not words:
+        return Intent.UNKNOWN
+    first = words[0]
+    for intent, keywords in _KEYWORDS.items():
+        if first in keywords:
+            return intent
+    return Intent.UNKNOWN
+
+
+def handle_inbound(conn: sqlite3.Connection, from_number: str, body: str,
+                   *, provider: str, provider_id: str | None = None,
+                   region: str = "IE") -> Intent:
+    """Record an inbound SMS and apply its effect. Returns the detected intent."""
+    try:
+        phone = to_e164(from_number, region, require_mobile=False)
+    except InvalidPhone:
+        phone = from_number
+    intent = classify(body)
+    client = conn.execute("SELECT * FROM clients WHERE phone_e164 = ?", (phone,)).fetchone()
+    client_id = client["id"] if client else None
+
+    if client is not None:
+        if intent is Intent.STOP and client["opted_out_at"] is None:
+            conn.execute("UPDATE clients SET opted_out_at = ? WHERE id = ?", (now_iso(), client_id))
+        elif intent is Intent.START:
+            conn.execute(
+                "UPDATE clients SET opted_out_at = NULL, sms_consent = 1, consent_at = ?, "
+                "consent_source = 'sms-start' WHERE id = ?",
+                (now_iso(), client_id),
+            )
+
+    conn.execute(
+        "INSERT INTO messages (client_id, direction, phone_e164, body, provider, provider_id, "
+        "status, intent, created_at) VALUES (?, 'in', ?, ?, ?, ?, 'received', ?, ?)",
+        (client_id, phone, body, provider, provider_id, intent.value, now_iso()),
+    )
+    conn.commit()
+    return intent

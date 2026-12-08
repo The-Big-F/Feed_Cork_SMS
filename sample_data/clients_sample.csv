@@ -1,0 +1,7 @@
+first_name,phone,sms_consent,address,notes
+Aoife,085 000 0001,yes,"12 Example St, Cork",allergic to nuts
+Seán,+353 85 000 0002,yes,,
+Mary,0850000003,no,,
+Tom,not-a-number,yes,,
+Aoife (dup),085-000-0001,yes,,
+Piotr,+353850000004,Y,,

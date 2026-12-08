@@ -1,0 +1,36 @@
+{% extends "base.html" %}
+{% block title %}Inbound simulator · Feed Cork SMS{% endblock %}
+{% block content %}
+<section>
+  <h2>Inbound SMS simulator</h2>
+  <p class="muted">Pretend to be a client replying by text. This calls exactly the same code as the
+     real provider webhooks, so you can develop and demo replies (YES / NO / STOP) without a phone or paid SMS.</p>
+  <form method="post" action="/simulator">
+    <select name="from_number" required>
+      {% for c in clients %}<option value="{{ c.phone_e164 }}">{{ c.first_name }} ({{ c.phone_e164|mask }})</option>{% endfor %}
+      <option value="+353850009999">Unknown number</option>
+    </select>
+    <input name="body" placeholder="e.g. YES, No, STOP" required autofocus>
+    <button type="submit">Send reply</button>
+  </form>
+</section>
+
+<section>
+  <h2>Message log</h2>
+  <table>
+    <tr><th>Time (UTC)</th><th></th><th>Who</th><th>Text</th><th>Understood as</th><th>Via</th></tr>
+    {% for m in messages %}
+    <tr>
+      <td class="muted">{{ m.created_at[11:16] }}</td>
+      <td><span class="tag {{ 'in' if m.direction == 'in' else '' }}">{{ m.direction }}</span></td>
+      <td>{{ m.first_name or (m.phone_e164|mask) }}</td>
+      <td>{{ m.body }}</td>
+      <td>{{ m.intent or "" }}</td>
+      <td class="muted">{{ m.provider }}</td>
+    </tr>
+    {% else %}
+    <tr><td colspan="6" class="muted">No messages yet.</td></tr>
+    {% endfor %}
+  </table>
+</section>
+{% endblock %}

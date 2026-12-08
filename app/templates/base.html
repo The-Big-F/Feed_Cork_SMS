@@ -1,0 +1,41 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% block title %}Feed Cork SMS{% endblock %}</title>
+  <style>
+    :root { --green:#2e7d32; --ink:#1d1d1f; --muted:#6b6b6b; --line:#e3e3e3; --bg:#fafaf7; }
+    * { box-sizing: border-box; }
+    body { margin:0; font:16px/1.5 system-ui, -apple-system, "Segoe UI", sans-serif; color:var(--ink); background:var(--bg); }
+    header { background:var(--green); color:#fff; padding:.8rem 1.5rem; display:flex; gap:1.5rem; align-items:center; }
+    header a { color:#fff; text-decoration:none; opacity:.9; }
+    header strong { font-size:1.1rem; margin-right:auto; }
+    main { max-width:960px; margin:1.5rem auto; padding:0 1.5rem; }
+    .cards { display:flex; gap:1rem; flex-wrap:wrap; margin-bottom:1.5rem; }
+    .card { background:#fff; border:1px solid var(--line); border-radius:8px; padding:1rem 1.25rem; min-width:150px; }
+    .card b { display:block; font-size:1.8rem; }
+    .card span { color:var(--muted); font-size:.9rem; }
+    section { background:#fff; border:1px solid var(--line); border-radius:8px; padding:1rem 1.25rem; margin-bottom:1.5rem; }
+    table { width:100%; border-collapse:collapse; }
+    th, td { text-align:left; padding:.45rem .5rem; border-bottom:1px solid var(--line); }
+    th { color:var(--muted); font-weight:600; font-size:.85rem; }
+    .tag { font-size:.8rem; padding:.1rem .5rem; border-radius:99px; background:#e8f5e9; color:var(--green); }
+    .tag.off { background:#fdecea; color:#b3261e; }
+    .tag.in { background:#e3f2fd; color:#0d47a1; }
+    button { background:var(--green); color:#fff; border:0; border-radius:6px; padding:.45rem .9rem; cursor:pointer; }
+    button.link { background:none; color:#b3261e; padding:0; }
+    input, select { padding:.4rem; border:1px solid var(--line); border-radius:6px; font:inherit; }
+    .muted { color:var(--muted); font-size:.9rem; }
+    .report li.err { color:#b3261e; }
+  </style>
+</head>
+<body>
+  <header>
+    <strong>Feed Cork SMS</strong>
+    <a href="/">Clients</a>
+    <a href="/simulator">Inbound simulator</a>
+  </header>
+  <main>{% block content %}{% endblock %}</main>
+</body>
+</html>

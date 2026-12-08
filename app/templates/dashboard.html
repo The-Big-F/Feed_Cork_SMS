@@ -1,0 +1,52 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="cards">
+  <div class="card"><b>{{ clients|length }}</b><span>clients</span></div>
+  <div class="card"><b>{{ reachable }}</b><span>can receive SMS</span></div>
+  <div class="card"><b>{{ opted_out }}</b><span>opted out (STOP)</span></div>
+  <div class="card"><b style="font-size:1.1rem">{{ provider }}</b><span>SMS provider</span></div>
+</div>
+
+<section>
+  <h2>Import clients from CSV</h2>
+  <p class="muted">Columns used: <code>first_name</code>, <code>phone</code>, <code>sms_consent</code> (yes/no).
+     Any other column (addresses, notes…) is ignored and never stored. Rows without consent are not stored.</p>
+  <form action="/import" method="post" enctype="multipart/form-data">
+    <input type="file" name="file" accept=".csv,text/csv" required>
+    <button type="submit">Import</button>
+  </form>
+  {% if report %}
+  <ul class="report">
+    <li>Imported: <b>{{ report.imported }}</b></li>
+    <li>Skipped, no consent: {{ report.skipped_no_consent }}</li>
+    <li>Skipped, duplicate: {{ report.skipped_duplicate }}</li>
+    {% if report.ignored_columns %}<li>Ignored columns (not stored): {{ report.ignored_columns|join(", ") }}</li>{% endif %}
+    {% for e in report.errors %}<li class="err">{{ e }}</li>{% endfor %}
+  </ul>
+  {% endif %}
+</section>
+
+<section>
+  <h2>Clients</h2>
+  {% if clients %}
+  <table>
+    <tr><th>Name</th><th>Mobile</th><th>Status</th><th>Consent</th><th></th></tr>
+    {% for c in clients %}
+    <tr>
+      <td>{{ c.first_name }}</td>
+      <td>{{ c.phone_e164|mask }}</td>
+      <td>{% if c.opted_out_at %}<span class="tag off">opted out</span>{% else %}<span class="tag">active</span>{% endif %}</td>
+      <td class="muted">{{ c.consent_source }} · {{ c.consent_at[:10] }}</td>
+      <td>
+        <form action="/clients/{{ c.id }}/delete" method="post" onsubmit="return confirm('Erase {{ c.first_name }} and their message history?')">
+          <button class="link" type="submit">Erase</button>
+        </form>
+      </td>
+    </tr>
+    {% endfor %}
+  </table>
+  {% else %}
+  <p class="muted">No clients yet. Try <code>sample_data/clients_sample.csv</code>.</p>
+  {% endif %}
+</section>
+{% endblock %}
